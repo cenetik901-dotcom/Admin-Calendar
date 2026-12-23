@@ -2,921 +2,442 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Админ-Календарь · Fenix Bleiz</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
-    --bg:#0b0c15; --card:#141626; --card2:#1b1e33; --line:rgba(255,255,255,.09);
-    --txt:#f2f4ff; --mut:#9aa0b5; --accent:#2fd4ff; --accent-dim:rgba(47,212,255,.16);
-    --gold:#ffd166; --ok:#4caf78; --danger:#ff5d6c; --violet:#a06bff;
+    --bg:#0e1320; --card:#1a2234; --card2:#212b42; --line:#2c3550;
+    --text:#eef2ff; --muted:#93a0bd; --accent:#ff7a1a; --accent2:#ffb37a; --ok:#2ecc71; --warn:#f4b942; --bad:#e5484d;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
   body{
-    background:radial-gradient(1200px 500px at 50% -10%, #171a2e 0%, var(--bg) 60%);
-    color:var(--txt); font-family:"PT Sans",Arial,sans-serif; font-size:16px; line-height:1.45;
-    min-height:100vh; padding:14px 14px 40px;
+    background:var(--bg); color:var(--text);
+    font-family:"PT Sans", Arial, sans-serif; font-size:16px; line-height:1.45;
+    min-height:100vh;
   }
-  a{color:var(--accent)}
-  .wrap{max-width:1080px;margin:0 auto}
-  h3{margin:0 0 8px}
-  p{margin:6px 0}
-
-  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#231a10,#3a2410);
-    display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,140,40,.35);flex:none;font-size:22px}
-  .t1{font-weight:700;font-size:20px}
-  .t2{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);display:inline-block}
-  .user-chip{margin-left:auto;text-align:right}
-  .user-chip .nick{font-weight:700;font-size:15px}
-  .user-chip .lvl{font-size:13px;color:var(--gold)}
-
-  .xp-strip{background:var(--card);border:1px solid var(--line);border-radius:12px;
-    padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
-  .xp-strip .lbl{font-size:13px;color:var(--mut);white-space:nowrap}
-  .bar{height:8px;background:#23263c;border-radius:4px;overflow:hidden;flex:1}
-  .bar > i{display:block;height:100%;width:0%;border-radius:4px;
-    background:linear-gradient(90deg,var(--accent),#2fd4ff 60%,var(--violet));transition:width .5s}
-
-  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab-btn{flex:none;background:var(--card);border:1px solid var(--line);color:var(--mut);
-    padding:9px 14px;border-radius:10px;font-size:14px;font-family:inherit;cursor:pointer;
-    display:flex;align-items:center;gap:7px;transition:.2s}
-  .tab-btn:hover{color:var(--txt);border-color:rgba(47,212,255,.4)}
-  .tab-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--txt)}
-  .badge{background:var(--accent);color:#062030;font-size:11px;font-weight:700;
-    border-radius:9px;padding:1px 7px;min-width:14px;text-align:center}
-
-  .panel{display:none;animation:fade .35s}
-  .panel.active{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
-  .card2x{background:var(--card2);border-radius:12px;padding:14px}
-  .sec-title{font-size:20px;font-weight:700;margin:2px 0 12px}
-  .empty{color:var(--mut);font-size:14px;text-align:center;padding:10px}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
-  .note{display:flex;gap:8px;align-items:flex-start;color:var(--mut);font-size:13px;margin-top:12px}
-  .pill{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;
-    padding:2px 9px;font-size:13px;color:var(--gold);white-space:nowrap}
-  .num{font-weight:700}
-  .hint{color:var(--mut);font-size:12.5px;margin-top:6px}
-
-  .btn{background:var(--accent-dim);border:1px solid rgba(47,212,255,.45);color:var(--txt);
-    padding:10px 16px;border-radius:10px;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:.2s}
-  .btn:hover{background:rgba(47,212,255,.28)}
-  .btn.primary{background:rgba(47,212,255,.85);color:#062030;border-color:transparent}
-  .btn.primary:hover{background:var(--accent)}
-  .btn.gold{background:rgba(255,209,102,.14);border-color:rgba(255,209,102,.5);color:var(--gold)}
-  .btn.gold:disabled{opacity:.35;cursor:not-allowed}
-  .btn.red{background:rgba(255,93,108,.12);border-color:rgba(255,93,108,.45);color:var(--danger)}
-  .btn.ghost{background:transparent;border-color:var(--line);color:var(--mut)}
-  .btn.sm{padding:7px 12px;font-size:13.5px}
-  .btn.wide{width:100%}
-
-  input[type=text],input[type=number],input[type=password]{
-    background:#0e1020;border:1px solid var(--line);border-radius:10px;color:var(--txt);
-    padding:9px 12px;font-family:inherit;font-size:14px;width:100%}
-  input:focus{outline:none;border-color:var(--accent)}
-
-  /* --- Календарь: задания --- */
-  .hero{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
-    border-radius:14px;padding:16px;margin-bottom:14px;display:grid;grid-template-columns:1fr;gap:14px}
-  @media(min-width:760px){.hero{grid-template-columns:1.4fr 1fr}}
-  .hero-left .top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-  .day-badge{width:52px;height:52px;border-radius:14px;background:var(--accent-dim);border:1px solid rgba(47,212,255,.4);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
-  .day-badge b{font-size:18px;color:var(--accent)}
-  .day-badge span{font-size:10px;color:var(--mut)}
-  .tasks{display:grid;gap:10px}
-  .task{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:12px}
-  .task-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-  .task-head b{font-size:15px}
-  .task-status{font-size:13px;margin:4px 0 8px;color:var(--mut)}
-  .task-status.ok{color:var(--ok)}
-  .task-status.pend{color:var(--gold)}
-  .task-status.rej{color:var(--danger)}
-  .task-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .filebtn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);
-    border:1px dashed rgba(255,255,255,.25);color:var(--mut);padding:8px 12px;border-radius:10px;
-    font-size:13.5px;cursor:pointer;transition:.2s}
-  .filebtn:hover{color:var(--txt);border-color:var(--accent)}
-  .filebtn input{display:none}
-  .thumb{margin-top:8px}
-  .thumb img{max-width:120px;max-height:80px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
-  .thumb .rm{color:var(--danger);font-size:12px;cursor:pointer;margin-left:8px}
-
-  /* --- Шаги --- */
-  .steps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
-  .step-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 10px;
-    text-align:center;position:relative}
-  .step-card.active{border-color:var(--accent);box-shadow:0 0 14px rgba(47,212,255,.15)}
-  .step-card.done{border-color:rgba(76,175,120,.5);opacity:.85}
-  .step-card .sn{position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:50%;
-    background:var(--accent-dim);color:var(--accent);font-size:12px;font-weight:700;
-    display:flex;align-items:center;justify-content:center}
-  .step-card.last .sn{background:rgba(255,209,102,.16);color:var(--gold)}
-  .step-card .st{position:absolute;top:8px;right:8px;font-size:11px;color:var(--mut)}
-  .step-card.done .st{color:var(--ok)}
-  .step-ico{font-size:30px;margin:10px 0 6px;line-height:1.2}
-  .step-ico img{max-width:64px;max-height:44px;border-radius:8px;object-fit:cover}
-  .step-name{font-size:12.5px;color:var(--txt)}
-  .step-card.locked .step-name,.step-card.locked .step-ico{opacity:.45}
-
-  /* --- Полоса БП --- */
-  .bp-strip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px 26px;margin:6px 0 14px;position:relative}
-  .bp-track{height:14px;background:#23263c;border-radius:7px;position:relative}
-  .bp-fill{position:absolute;left:0;top:0;height:100%;border-radius:7px;
-    background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .6s;max-width:100%}
-  .bp-mark{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;
-    background:#23263c;border:2px solid #3a3f5e;display:flex;align-items:center;justify-content:center;font-size:11px;transition:.3s}
-  .bp-mark.reached{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.7)}
-  .bp-mark.claimed{background:var(--ok);border-color:var(--ok)}
-  .bp-labels{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:8px}
-  .bp-next{text-align:center;color:var(--gold);font-size:14px;margin-bottom:10px}
-  .bp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .bp-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;
-    display:flex;flex-direction:column;gap:8px;align-items:center}
-  .bp-card .bic{font-size:32px;line-height:1.2}
-  .bp-card .bic img{max-width:70px;max-height:50px;border-radius:8px;object-fit:cover}
-  .bp-card .bname{font-size:13.5px;font-weight:600}
-  .bp-card .bthr{font-size:12px;color:var(--mut)}
-  .bp-card.got{border-color:rgba(76,175,120,.5)}
-
-  /* --- Призы (шаги) --- */
-  .prize-list{display:grid;gap:10px}
-  .prize-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.03);
-    border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-  .prize-row .pic{font-size:26px;width:48px;text-align:center;flex:none}
-  .prize-row .pic img{max-width:48px;max-height:36px;border-radius:8px;object-fit:cover}
-  .prize-row .pinfo{flex:1}
-  .prize-row .pname{font-weight:600;font-size:14.5px}
-  .prize-row .pstate{font-size:12.5px;color:var(--mut)}
-
-  /* --- История --- */
-  .h-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-  .h-item:last-child{border-bottom:none}
-  .h-item .t{color:var(--mut);font-size:12px;white-space:nowrap;flex:none;margin-top:2px}
-
-  /* --- Управление --- */
-  .gate{max-width:360px;margin:30px auto;text-align:center}
-  .gate input{text-align:center;font-size:20px;letter-spacing:6px}
-  .adm-section{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
-  .adm-section:first-child{border-top:none;margin-top:0;padding-top:0}
-  .edit-row{display:grid;grid-template-columns:1fr;gap:8px;background:rgba(255,255,255,.03);
-    border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
-  @media(min-width:640px){.edit-row{grid-template-columns:64px 1.2fr 1fr 44px;align-items:center}}
-  .edit-row.small{grid-template-columns:1fr 44px}
-  .edit-row label{font-size:12px;color:var(--mut)}
-  .edit-row .del{background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.4);color:var(--danger);
-    border-radius:10px;height:38px;cursor:pointer;font-size:15px}
-  .req{display:flex;gap:10px;align-items:flex-start;background:rgba(255,209,102,.06);
-    border:1px solid rgba(255,209,102,.3);border-radius:12px;padding:12px;margin-bottom:10px}
-  .req .rq-info{flex:1}
-  .req .rq-photo img{max-width:110px;max-height:80px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
-  .req .rq-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-  .req.done{opacity:.55}
-  .lockbtn{margin-top:6px}
-
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
-    background:#1d2136;border:1px solid var(--line);color:var(--txt);padding:10px 18px;border-radius:12px;
-    font-size:14px;opacity:0;transition:.35s;max-width:90vw;z-index:50}
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-  #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:60;
-    align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
-  #lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+  header{
+    position:sticky; top:0; z-index:10;
+    background:linear-gradient(180deg,#131a2c 0%,#0e1320 100%);
+    border-bottom:1px solid #26304a;
+    padding:14px 16px 10px;
+  }
+  .hrow{display:flex; align-items:center; gap:10px; justify-content:space-between}
+  .brand{display:flex; align-items:center; gap:10px; min-width:0}
+  .logo{
+    width:38px; height:38px; flex:0 0 38px; border-radius:10px;
+    background:linear-gradient(135deg,#ff7a1a,#c9411b);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .brand h1{font-size:17px; margin:0; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brand small{display:block; color:var(--muted); font-size:12px}
+  nav{display:flex; gap:6px}
+  .navbtn{
+    background:#1d2740; color:#cdd8f0; border:1px solid #2b3757; border-radius:9px;
+    padding:7px 10px; font-size:13px; cursor:pointer; transition:background .15s;
+  }
+  .navbtn:hover{background:#263253}
+  .navbtn.on{background:var(--accent); border-color:var(--accent); color:#16131a; font-weight:bold}
+  main{max-width:640px; margin:0 auto; padding:16px 14px 60px}
+  .card{
+    background:var(--card); border:1px solid #26304a; border-radius:14px;
+    padding:16px; margin:0 0 14px;
+  }
+  .card h2{margin:0 0 10px; font-size:18px}
+  .card h3{margin:14px 0 8px; font-size:16px}
+  .muted{color:var(--muted); font-size:14px}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .btn{
+    display:inline-block; background:var(--accent); color:#16131a; font-weight:bold;
+    border:none; border-radius:10px; padding:11px 16px; font-size:15px; cursor:pointer;
+    font-family:inherit; transition:filter .15s; text-decoration:none; text-align:center;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#1d2740; color:#cdd8f0; border:1px solid #2b3757; font-weight:normal}
+  .btn.small{padding:7px 12px; font-size:13px}
+  .btn.ok{background:var(--ok)}
+  .chip{display:inline-block; border-radius:20px; padding:3px 10px; font-size:12px; font-weight:bold}
+  .chip.grey{background:#2a3550; color:#aebadb}
+  .chip.warn{background:#4a3a12; color:var(--warn)}
+  .chip.ok{background:#12351f; color:var(--ok)}
+  .task{background:var(--card2); border:1px solid #2b3757; border-radius:12px; padding:12px; margin:10px 0}
+  .tasktop{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; cursor:pointer}
+  .tasktop b{flex:1}
+  .reward{color:var(--accent2); font-size:13px; margin-top:4px}
+  textarea{
+    width:100%; min-height:90px; background:#141b2e; color:var(--text);
+    border:1px solid #2b3757; border-radius:10px; padding:10px; font-family:inherit; font-size:15px; resize:vertical;
+  }
+  textarea:focus{outline:2px solid var(--accent)}
+  .bar{height:8px; background:#222c47; border-radius:6px; overflow:hidden; margin-top:8px}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),#ffb37a); border-radius:6px}
+  .season{display:block; width:100%; text-align:left; background:var(--card); border:1px solid #26304a;
+    border-radius:14px; padding:14px; margin:0 0 12px; cursor:pointer; color:var(--text); font-family:inherit; transition:background .15s}
+  .season:hover{background:var(--card2)}
+  details .body{margin-top:10px}
+  ul.clean{margin:8px 0 0; padding-left:20px}
+  ul.clean li{margin:5px 0}
+  .pill{display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:#16203a; border:1px solid #2b3757; border-radius:10px; padding:10px 12px; margin:8px 0; font-size:14px}
+  .pill b{font-size:15px}
+  code.k{background:#141b2e; border:1px solid #2b3757; border-radius:6px; padding:2px 7px; font-size:13px}
+  .reappear{opacity:0; transform:translateY(12px); transition:opacity .5s ease, transform .5s ease}
+  .reappear.show{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){.reappear{opacity:1; transform:none; transition:none}}
+  a{color:var(--accent2)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="app-header">
-    <div class="logo">🔥</div>
-    <div>
-      <div class="t1">Админ-Календарь</div>
-      <div class="t2"><span class="dot"></span> <span id="hdr-season">Сезон активен</span></div>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="5" width="18" height="16" rx="3" fill="#fff" opacity="0.92"/>
+          <rect x="3" y="5" width="18" height="5" rx="3" fill="#7a2408"/>
+          <rect x="7" y="2" width="2.6" height="5" rx="1.3" fill="#fff"/>
+          <rect x="14.4" y="2" width="2.6" height="5" rx="1.3" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Админ-Календарь</h1>
+        <small>Fenix Bleiz Production</small>
+      </div>
     </div>
-    <div class="user-chip">
-      <div class="nick" id="u-nick">—</div>
-      <div class="lvl" id="u-lvl">Уровень 1 · 0 XP</div>
-    </div>
-  </header>
-
-  <div class="xp-strip">
-    <span class="lbl">Опыт</span>
-    <div class="bar"><i id="xp-bar"></i></div>
-    <span class="lbl" id="xp-txt">0 / 100 XP</span>
+    <nav id="nav"></nav>
   </div>
-
-  <nav class="tabs" id="tabs"></nav>
-
-  <main>
-    <!-- КАЛЕНДАРЬ -->
-    <section class="panel active" id="tab-cal">
-      <div class="hero">
-        <div class="hero-left">
-          <div class="top">
-            <div class="day-badge"><b id="day-num">1</b><span>ШАГ</span></div>
-            <div>
-              <div style="font-weight:700;font-size:18px">Шаг <span id="step-num">1</span> из 7</div>
-              <div style="font-size:13px;color:var(--mut)">Требует за один день:</div>
-            </div>
-          </div>
-          <div class="tasks" id="tasks-list"></div>
-        </div>
-        <div class="hero-right">
-          <div class="row"><span>Прогресс сезона</span><span class="num" id="season-progress-text">0/7</span></div>
-          <div class="bar"><i id="season-progress-bar"></i></div>
-          <div class="row" style="margin-top:12px"><span>Текущий шаг</span><span><b id="current-step-display">1</b> из 7</span></div>
-          <div class="note">
-            <span>📌</span>
-            <span>Отмечай задания кнопкой «Готово». По желанию приложи фото-доказательство — заявка уйдёт главному, и только после его подтверждения начислится опыт.</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="steps-grid" id="steps-grid"></div>
-      <p style="color:var(--mut);font-size:13px;text-align:center;margin:14px 0 0" id="cal-note"></p>
-    </section>
-
-    <!-- БП -->
-    <section class="panel" id="tab-bp">
-      <h2 class="sec-title">Боевой пропуск</h2>
-      <div class="card">
-        <div class="bp-strip">
-          <div class="bp-next" id="bp-next"></div>
-          <div class="bp-track">
-            <div class="bp-fill" id="bp-fill"></div>
-            <div id="bp-marks"></div>
-          </div>
-          <div class="bp-labels"><span id="bp-xp-now">0 XP</span><span id="bp-xp-max"></span></div>
-        </div>
-        <div class="bp-cards" id="bp-cards"></div>
-      </div>
-    </section>
-
-    <!-- ПРИЗЫ -->
-    <section class="panel" id="tab-prizes">
-      <h2 class="sec-title">Призы сезона (шаги)</h2>
-      <div class="card"><div class="prize-list" id="prizes-list"></div></div>
-    </section>
-
-    <!-- СЕЗОН -->
-    <section class="panel" id="tab-season">
-      <h2 class="sec-title">Сезон и правила</h2>
-      <div class="card">
-        <h3>Как это работает</h3>
-        <p>Сезон длится 7 дней — по шагу в день. Каждый день главный задаёт список заданий. Ты отмечаешь «Готово» (можно с фото), заявка уходит главному, и после его подтверждения капает опыт.</p>
-        <div class="list-row"><span>Задание дня</span><span class="pill">XP ставит главный</span></div>
-        <div class="list-row"><span>Шаг сезона (все задания дня)</span><span class="pill" id="pill-step-xp">+50 XP</span></div>
-        <div class="list-row"><span>Финальный шаг №7</span><span class="pill" id="pill-final-xp">+50 XP и бонус +100 XP</span></div>
-        <div class="list-row"><span>Каждые 100 XP</span><span class="pill">+1 уровень</span></div>
-        <div class="list-row"><span>Каждые <span id="pill-bp-xp">500</span> XP</span><span class="pill">приз из полосы БП</span></div>
-      </div>
-      <div class="card">
-        <h3>Начать новый сезон</h3>
-        <p>Шаги, призы шагов и призы БП обнулятся. Уровень и опыт останутся.</p>
-        <button class="btn red" id="btn-reset">Начать новый сезон</button>
-      </div>
-      <div class="card">
-        <h3>Отправить прогресс главному</h3>
-        <p>Краткая сводка уйдёт главному в Telegram (если бот подключён в «Управлении»).</p>
-        <button class="btn ghost" id="btn-send-bot">Отправить прогресс</button>
-      </div>
-    </section>
-
-    <!-- ИСТОРИЯ -->
-    <section class="panel" id="tab-history">
-      <h2 class="sec-title">История</h2>
-      <div class="card" id="history-list"><div class="empty">Пока пусто — начни выполнять задания</div></div>
-    </section>
-
-    <!-- УПРАВЛЕНИЕ -->
-    <section class="panel" id="tab-admin">
-      <div id="adm-gate" class="gate card">
-        <h3>🔒 Панель главного</h3>
-        <p style="color:var(--mut);font-size:13.5px">Введите пароль доступа</p>
-        <input type="password" id="pin-input" inputmode="numeric" placeholder="•••••••">
-        <button class="btn primary wide" id="pin-btn" style="margin-top:10px">Войти</button>
-        <div class="hint" id="pin-err" style="color:var(--danger);margin-top:8px"></div>
-      </div>
-
-      <div id="adm-body" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h2 class="sec-title" style="margin:0">⚙ Панель главного</h2>
-          <button class="btn sm ghost lockbtn" id="btn-lock">Заблокировать</button>
-        </div>
-
-        <!-- Заявки -->
-        <div class="card adm-section">
-          <h3>📥 Заявки админов</h3>
-          <div id="req-list"><div class="empty">Пока нет заявок</div></div>
-        </div>
-
-        <!-- Задания -->
-        <div class="card adm-section">
-          <h3>📝 Задания на день</h3>
-          <p class="hint">Эти задания видят админы каждый день. XP начисляется только когда ты нажмёшь «Принять» в заявке.</p>
-          <div id="adm-tasks"></div>
-          <button class="btn sm" id="add-task">＋ Добавить задание</button>
-        </div>
-
-        <!-- Призы шагов -->
-        <div class="card adm-section">
-          <h3>🎁 Призы за шаги 1–7</h3>
-          <p class="hint">Название, эмодзи или ссылка на картинку (картинка заменит эмодзи).</p>
-          <div id="adm-step-prizes"></div>
-        </div>
-
-        <!-- Призы БП -->
-        <div class="card adm-section">
-          <h3>⚡ Полоса БП</h3>
-          <div class="edit-row small" style="max-width:280px">
-            <div><label>XP на один приз</label><input type="number" id="bp-step-input" min="50"></div>
-            <span></span>
-          </div>
-          <div id="adm-bp-prizes"></div>
-          <button class="btn sm" id="add-bp">＋ Добавить приз БП</button>
-        </div>
-
-        <!-- Настройки -->
-        <div class="card adm-section">
-          <h3>🛠 Настройки</h3>
-          <div class="edit-row" style="grid-template-columns:1fr 1fr 44px">
-            <div><label>XP за шаг</label><input type="number" id="set-step-xp"></div>
-            <div><label>Бонус за шаг 7</label><input type="number" id="set-final-xp"></div>
-            <span></span>
-          </div>
-          <div class="edit-row" style="grid-template-columns:1fr 1fr 44px">
-            <div><label>Новый пароль панели</label><input type="text" id="set-pin" placeholder="пусто = не менять"></div>
-            <div><label>Твой chat_id в Telegram</label><input type="text" id="set-chat" placeholder="напр. 123456789"></div>
-            <span></span>
-          </div>
-          <div class="edit-row" style="grid-template-columns:1fr 44px">
-            <div><label>Токен бота (заявки и фото будут приходить в Telegram)</label><input type="text" id="set-token" placeholder="123456:ABC-..."></div>
-            <span></span>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-            <button class="btn sm primary" id="btn-save-set">Сохранить настройки</button>
-            <button class="btn sm ghost" id="btn-test-bot">Проверить связь с ботом</button>
-          </div>
-          <p class="hint">Где взять chat_id: напиши своему боту любое сообщение, затем открой
-            <a href="https://api.telegram.org/botТОКЕН/getUpdates" target="_blank">api.telegram.org/botТОКЕН/getUpdates</a> — в ответе найди «chat»:{«id»:…}.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<div id="lightbox"><img id="lightbox-img" alt=""></div>
-<div id="toast"></div>
-
+</header>
+<main id="app"></main>
 <script>
-const LS = 'fenix_admin_cal_v4';
-const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-
-function defaultState(){
-  return {
-    nick:'', xp:0, day:'', stepDone:0, dayTasks:{},
-    bpClaimed:[], pending:[], history:[],
-    unlocked:false,
-    admin:{
-      tasks:[
-        {id:'t1', text:'Онлайн в игре: 24 минуты', xp:30},
-        {id:'t2', text:'Активность в чате канала', xp:20}
-      ],
-      stepPrizes:[
-        {name:'Секретный приз', emoji:'💎', img:''},
-        {name:'Секретный приз', emoji:'📦', img:''},
-        {name:'Секретный приз', emoji:'👑', img:''},
-        {name:'Секретный приз', emoji:'💵', img:''},
-        {name:'Секретный приз', emoji:'🚙', img:''},
-        {name:'Секретный приз', emoji:'📦', img:''},
-        {name:'Секретный приз', emoji:'🧥', img:''}
-      ],
-      bpPrizes:[
-        {name:'500 монет', emoji:'💰', img:''},
-        {name:'Кейс', emoji:'📦', img:''},
-        {name:'Особый приз', emoji:'🏆', img:''}
-      ],
-      bpStep:500, stepXp:50, finalBonus:100, pin:'3663666',
-      botToken:'', ownerChatId:''
-    }
-  };
-}
-let st;
-try { st = JSON.parse(localStorage.getItem(LS)) || defaultState(); } catch(e){ st = defaultState(); }
-st.admin = Object.assign(defaultState().admin, st.admin || {});
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){ toast('Не хватило памяти браузера для фото'); } }
-
-function todayStr(){ const d = new Date(); return d.toISOString().slice(0,10); }
-if(st.day !== todayStr()){ st.day = todayStr(); st.dayTasks = {}; save(); }
-if(!st.nick){
-  if(tg && tg.initDataUnsafe && tg.initDataUnsafe.user){
-    st.nick = tg.initDataUnsafe.user.username ? ('@'+tg.initDataUnsafe.user.username) : (tg.initDataUnsafe.user.first_name || 'Админ');
-    save();
-  } else {
-    const n = prompt('Твой ник для календаря:', '');
-    st.nick = (n || '').trim() || 'Админ'; save();
-  }
-}
-if(tg) tg.ready();
-
-const uid = () => 'x' + Math.random().toString(36).slice(2,9);
-const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const lvl = xp => Math.floor(xp/100)+1;
-
-function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 3200); }
-function log(text){ st.history.unshift({ts:Date.now(), text}); st.history = st.history.slice(0,60); save(); }
-function fmt(ts){ const d = new Date(ts); return d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
-
-/* ---------- Отправка в Telegram ---------- */
-async function tgSend(text, dataUrl){
-  const token = (st.admin.botToken||'').trim(), chat = (st.admin.ownerChatId||'').trim();
-  if(!token || !chat) return {ok:false, reason:'Бот не подключён'};
-  const base = 'https://api.telegram.org/bot' + token + '/';
-  try{
-    if(dataUrl){
-      const blob = await (await fetch(dataUrl)).blob();
-      const fd = new FormData();
-      fd.append('chat_id', chat);
-      fd.append('caption', text);
-      fd.append('photo', blob, 'proof.jpg');
-      const r = await fetch(base+'sendPhoto', {method:'POST', body: fd});
-      const j = await r.json().catch(()=>({}));
-      return {ok: r.ok && j.ok, reason: j.description || (r.ok?'':'ошибка сети')};
-    } else {
-      const r = await fetch(base+'sendMessage', {method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({chat_id: chat, text})});
-      const j = await r.json().catch(()=>({}));
-      return {ok: r.ok && j.ok, reason: j.description || (r.ok?'':'ошибка сети')};
-    }
-  }catch(e){ return {ok:false, reason:'нет доступа к сети'}; }
-}
-
-/* ---------- Фото: сжатие ---------- */
-function shrink(file, cb){
-  const fr = new FileReader();
-  fr.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const max = 1000;
-      let w = img.width, h = img.height;
-      if(w > max){ h = Math.round(h*max/w); w = max; }
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
-      cb(c.toDataURL('image/jpeg', .72));
-    };
-    img.src = fr.result;
-  };
-  fr.readAsDataURL(file);
-}
-
-const tempPhoto = {}; // taskId -> dataURL (до отправки)
-
-/* ---------- Рендер: шапка ---------- */
-function renderHeader(){
-  document.getElementById('u-nick').textContent = st.nick;
-  document.getElementById('u-lvl').textContent = 'Уровень ' + lvl(st.xp) + ' · ' + st.xp + ' XP';
-  const into = st.xp % 100;
-  document.getElementById('xp-bar').style.width = into + '%';
-  document.getElementById('xp-txt').textContent = st.xp + ' / ' + ((lvl(st.xp))*100) + ' XP';
-}
-
-/* ---------- Рендер: задания дня ---------- */
-function taskState(id){
-  const s = (st.dayTasks || {})[id] || '';
-  return s;
-}
-function renderCalendar(){
-  const a = st.admin;
-  const cur = st.stepDone + 1;
-  document.getElementById('day-num').textContent = Math.min(cur,7);
-  document.getElementById('step-num').textContent = Math.min(cur,7);
-  document.getElementById('current-step-display').textContent = Math.min(cur,7);
-  document.getElementById('season-progress-text').textContent = st.stepDone + '/7';
-  document.getElementById('season-progress-bar').style.width = (st.stepDone/7*100) + '%';
-  document.getElementById('cal-note').textContent =
-    'Задание: XP ставит главный · Шаг: +' + a.stepXp + ' XP · Бонус за шаг 7: +' + a.finalBonus + ' XP · Заявки с фото уходят главному в Telegram';
-
-  const box = document.getElementById('tasks-list');
-  box.innerHTML = '';
-  if(!a.tasks.length){ box.innerHTML = '<div class="empty">Главный ещё не задал задания на сегодня</div>'; }
-  a.tasks.forEach(t => {
-    const s = taskState(t.id);
-    const stCls = s==='done' ? 'ok' : (s==='pending' ? 'pend' : (s==='rejected' ? 'rej' : ''));
-    const stTxt = s==='done' ? '✅ Принято (+' + t.xp + ' XP)'
-      : s==='pending' ? '⏳ На проверке у главного'
-      : s==='rejected' ? '❌ Отклонено — можно отправить снова'
-      : 'Не отправлено';
-    const div = document.createElement('div');
-    div.className = 'task';
-    div.innerHTML =
-      '<div class="task-head"><b>' + esc(t.text) + '</b><span class="pill">+' + t.xp + ' XP</span></div>' +
-      '<div class="task-status ' + stCls + '">' + stTxt + '</div>' +
-      (s ? '' :
-      '<div class="task-actions">' +
-        '<label class="filebtn">📎 Прикрепить фото<input type="file" accept="image/*" data-task="' + t.id + '"></label>' +
-        '<button class="task-btn primary" data-done="' + t.id + '">Готово — отправить главному</button>' +
-      '</div>' +
-      '<div class="thumb" id="th-' + t.id + '" style="display:none"><img alt="Доказательство"><span class="rm" data-rm="' + t.id + '">убрать</span></div>' +
-      '<div class="hint">Фото не обязательно, но с ним главный быстрее подтвердит.</div>');
-    box.appendChild(div);
-  });
-
-  const photo = tempPhoto;
-  a.tasks.forEach(t => {
-    const th = document.getElementById('th-'+t.id);
-    if(photo[t.id] && th){ th.style.display = 'block'; th.querySelector('img').src = photo[t.id]; }
-    else if(th){ th.style.display = 'none'; }
-  });
-
-  // все задания приняты? — можно забрать шаг
-  const allDone = a.tasks.length > 0 && a.tasks.every(t => taskState(t.id)==='done');
-  if(allDone && st.stepDone < 7 && !document.getElementById('claim-step-row')){
-    const row = document.createElement('div');
-    row.id = 'claim-step-row';
-    row.style.cssText = 'text-align:center;margin-top:12px';
-    const bonus = cur===7 ? ' и бонус +' + a.finalBonus + ' XP' : '';
-    row.innerHTML = '<button class="btn gold" id="btn-claim-step">🎉 Забрать приз шага ' + cur + ' (+' + a.stepXp + ' XP' + bonus + ')</button>';
-    document.querySelector('.hero-right').appendChild(row);
-    row.querySelector('#btn-claim-step').onclick = claimStep;
-  }
-  if((!allDone || st.stepDone>=7) && document.getElementById('claim-step-row')){
-    document.getElementById('claim-step-row').remove();
-  }
-
-  renderSteps();
-}
-
-box_init_tasks();
-function box_init_tasks(){
-  document.getElementById('tasks-list').addEventListener('change', e => {
-    const inp = e.target.closest('input[type=file]');
-    if(!inp || !inp.files || !inp.files[0]) return;
-    shrink(inp.files[0], d => { tempPhoto[inp.dataset.task] = d; renderCalendar(); });
-  });
-  document.getElementById('tasks-list').addEventListener('click', e => {
-    const rm = e.target.closest('[data-rm]');
-    if(rm){ delete tempPhoto[rm.dataset.rm]; renderCalendar(); return; }
-    const b = e.target.closest('[data-done]');
-    if(b) submitTask(b.dataset.done);
-    const im = e.target.closest('.thumb img');
-    if(im) openLightbox(im.src);
-  });
-}
-
-async function submitTask(taskId){
-  const a = st.admin;
-  const t = a.tasks.find(x => x.id===taskId);
-  if(!t) return;
-  const photo = tempPhoto[taskId] || null;
-  const req = {id: uid(), nick: st.nick, taskText: t.text, xp: t.xp, photo, status:'pending', ts: Date.now()};
-  st.pending.unshift(req);
-  st.dayTasks[taskId] = 'pending';
-  save();
-  toast('Заявка отправлена главному' + (photo ? ' с фото' : ''));
-  const res = await tgSend('📥 Новая заявка\nАдмин: ' + st.nick + '\nЗадание: ' + t.text + ' (+' + t.xp + ' XP)' + (photo ? '\n📸 Фото приложено' : ''), photo);
-  if(!res.ok && res.reason !== 'Бот не подключён') toast('Не удалось отправить в Telegram: ' + res.reason);
-  tempPhoto[taskId] = null;
-  renderAll();
-}
-
-/* ---------- Рендер: шаги ---------- */
-function renderSteps(){
-  const a = st.admin, cur = st.stepDone + 1;
-  const g = document.getElementById('steps-grid');
-  g.innerHTML = '';
-  a.stepPrizes.slice(0,7).forEach((p, i) => {
-    const n = i+1;
-    const done = n <= st.stepDone;
-    const active = n === cur && !done;
-    const div = document.createElement('div');
-    div.className = 'step-card' + (done?' done':'') + (active?' active':'') + (!done && !active ? ' locked':'') + (n===7?' last':'');
-    const ico = p.img ? '<img src="' + esc(p.img) + '" alt="">' : esc(p.emoji || '🎁');
-    div.innerHTML =
-      '<span class="sn">' + (n===7 ? '👑' : n) + '</span>' +
-      '<span class="st">' + (done ? 'Получен' : '🔒') + '</span>' +
-      '<div class="step-ico">' + ico + '</div>' +
-      '<div class="step-name">' + esc(p.name || 'Приз') + '</div>';
-    g.appendChild(div);
-  });
-}
-
-/* ---------- Рендер: БП ---------- */
-function renderBP(){
-  const a = st.admin, n = a.bpPrizes.length, s = Math.max(1, a.bpStep);
-  const fill = Math.min(100, st.xp / (n*s) * 100);
-  document.getElementById('bp-fill').style.width = fill + '%';
-  const marks = document.getElementById('bp-marks');
-  marks.innerHTML = '';
-  a.bpPrizes.forEach((p, i) => {
-    const thr = (i+1)*s;
-    const reached = st.xp >= thr;
-    const claimed = st.bpClaimed.includes(i);
-    const m = document.createElement('div');
-    m.className = 'bp-mark' + (claimed ? ' claimed' : (reached ? ' reached' : ''));
-    m.style.left = ((i+1)/n*100) + '%';
-    m.textContent = claimed ? '✓' : (i+1);
-    m.title = thr + ' XP';
-    marks.appendChild(m);
-  });
-  document.getElementById('bp-xp-now').textContent = st.xp + ' XP';
-  document.getElementById('bp-xp-max').textContent = (n*s) + ' XP';
-  const nextI = a.bpPrizes.findIndex((p,i) => st.xp < (i+1)*s || !st.bpClaimed.includes(i));
-  const nextThr = (() => { for(let i=0;i<n;i++){ if(!st.bpClaimed.includes(i) || st.xp < (i+1)*s){ let t=(i+1)*s; return t; } } return n*s; })();
-  const remain = Math.max(0, nextThr - st.xp);
-  document.getElementById('bp-next').textContent = remain === 0 ? '🏆 Есть незабранный приз — загляни ниже!' : 'До следующего приза: ' + remain + ' XP';
-
-  const box = document.getElementById('bp-cards');
-  box.innerHTML = '';
-  a.bpPrizes.forEach((p, i) => {
-    const thr = (i+1)*s;
-    const claimed = st.bpClaimed.includes(i);
-    const can = st.xp >= thr && !claimed;
-    const div = document.createElement('div');
-    div.className = 'bp-card' + (claimed ? ' got' : '');
-    const ico = p.img ? '<img src="' + esc(p.img) + '" alt="">' : esc(p.emoji || '🎁');
-    div.innerHTML =
-      '<div class="bic">' + ico + '</div>' +
-      '<div class="bname">' + esc(p.name || 'Приз') + '</div>' +
-      '<div class="bthr">' + thr + ' XP</div>' +
-      (claimed ? '<div style="color:var(--ok);font-size:13px">Получен ✓</div>'
-        : '<button class="btn sm gold" data-claim="' + i + '" ' + (can ? '' : 'disabled') + '>' + (can ? 'Забрать' : '🔒 ещё ' + Math.max(0, thr - st.xp) + ' XP') + '</button>');
-    box.appendChild(div);
-  });
-  box.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimBP(+b.dataset.claim));
-}
-function claimBP(i){
-  const s = Math.max(1, st.admin.bpStep);
-  const thr = (i+1)*s;
-  if(st.xp < thr || st.bpClaimed.includes(i)) return;
-  st.bpClaimed.push(i);
-  const p = st.admin.bpPrizes[i];
-  log('⚡ Забран приз БП «' + (p ? p.name : '') + '» (' + thr + ' XP)');
-  save(); renderAll();
-  toast('Приз БП забран: ' + (p ? p.name : '') + '! 🎉');
-}
-
-/* ---------- Рендер: призы шагов ---------- */
-function renderPrizes(){
-  const a = st.admin, cur = st.stepDone + 1;
-  const box = document.getElementById('prizes-list');
-  box.innerHTML = '';
-  a.stepPrizes.slice(0,7).forEach((p, i) => {
-    const n = i+1;
-    const div = document.createElement('div');
-    div.className = 'prize-row';
-    const ico = p.img ? '<img src="' + esc(p.img) + '" alt="">' : esc(p.emoji || '🎁');
-    div.innerHTML =
-      '<div class="pic">' + ico + '</div>' +
-      '<div class="pinfo"><div class="pname">Шаг ' + n + ': ' + esc(p.name || 'Приз') + '</div>' +
-      '<div class="pstate">' + (n <= st.stepDone ? 'Получен ✓' : (n === cur ? 'Текущий шаг' : 'Закрыт 🔒')) + '</div></div>';
-    box.appendChild(div);
-  });
-}
-
-/* ---------- Рендер: история ---------- */
-function renderHistory(){
-  const box = document.getElementById('history-list');
-  if(!st.history.length){ box.innerHTML = '<div class="empty">Пока пусто — начни выполнять задания</div>'; return; }
-  box.innerHTML = st.history.map(h => '<div class="h-item"><span class="t">' + fmt(h.ts) + '</span><span>' + esc(h.text) + '</span></div>').join('');
-}
-
-/* ---------- Панель главного ---------- */
-function renderAdmin(){
-  const unlocked = st.unlocked;
-  document.getElementById('adm-gate').style.display = unlocked ? 'none' : 'block';
-  document.getElementById('adm-body').style.display = unlocked ? 'block' : 'none';
-  if(!unlocked) return;
-
-  const a = st.admin;
-
-  // Заявки
-  const rl = document.getElementById('req-list');
-  const pend = st.pending.filter(r => r.status==='pending');
-  const done = st.pending.filter(r => r.status!=='pending').slice(0,8);
-  const mkReq = r => {
-    const d = document.createElement('div');
-    d.className = 'req' + (r.status!=='pending' ? ' done' : '');
-    d.innerHTML =
-      '<div class="rq-info"><b>' + esc(r.nick) + '</b> · ' + fmt(r.ts) +
-      '<div>' + esc(r.taskText) + ' <span class="pill">+' + r.xp + ' XP</span></div>' +
-      '<div style="font-size:12.5px;color:var(--mut);margin-top:2px">' + (r.status==='pending' ? '⏳ ожидает решения' : r.status==='accepted' ? '✅ принято' : '❌ отклонено') + '</div></div>' +
-      (r.photo ? '<div class="rq-photo"><img src="' + r.photo + '" alt="Доказательство"></div>' : '<div style="color:var(--mut);font-size:12px">без фото</div>') +
-      (r.status==='pending' ? '<div class="rq-actions" style="flex-basis:100%"><button class="btn sm primary" data-ok="' + r.id + '">✅ Принять</button><button class="btn sm red" data-no="' + r.id + '">❌ Отклонить</button></div>' : '');
-    return d;
-  };
-  rl.innerHTML = '';
-  if(!pend.length && !done.length){ rl.innerHTML = '<div class="empty">Пока нет заявок</div>'; }
-  pend.forEach(r => rl.appendChild(mkReq(r)));
-  done.forEach(r => rl.appendChild(mkReq(r)));
-  rl.onclick = e => {
-    const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
-    if(ok) resolveReq(ok.dataset.ok, true);
-    if(no) resolveReq(no.dataset.no, false);
-    const img = e.target.closest('.rq-photo img');
-    if(img) openLightbox(img.src);
-  };
-
-  // Задания
-  const at = document.getElementById('adm-tasks');
-  at.innerHTML = '';
-  a.tasks.forEach(t => {
-    const d = document.createElement('div');
-    d.className = 'edit-row';
-    d.innerHTML =
-      '<div><label>XP</label><input type="number" min="0" value="' + t.xp + '" data-txp="' + t.id + '"></div>' +
-      '<div style="grid-column:span 2"><label>Текст задания</label><input type="text" value="' + esc(t.text) + '" data-ttxt="' + t.id + '"></div>' +
-      '<button class="del" data-del="' + t.id + '" title="Удалить">🗑</button>';
-    at.appendChild(d);
-  });
-  if(!a.tasks.length) at.innerHTML = '<div class="empty">Нет заданий — добавь хотя бы одно</div>';
-  at.oninput = e => {
-    const id = e.target.dataset.ttxt, id2 = e.target.dataset.txp;
-    if(id){ a.tasks.find(t=>t.id===id).text = e.target.value; save(); }
-    if(id2){ a.tasks.find(t=>t.id===id2).xp = Math.max(0, +e.target.value||0); save(); }
-  };
-  at.onclick = e => {
-    const del = e.target.closest('[data-del]');
-    if(del){ a.tasks = a.tasks.filter(t => t.id !== del.dataset.del); save(); renderAll(); }
-  };
-
-  // Призы шагов
-  const sp = document.getElementById('adm-step-prizes');
-  sp.innerHTML = '';
-  a.stepPrizes.forEach((p, i) => {
-    const d = document.createElement('div');
-    d.className = 'edit-row';
-    d.innerHTML =
-      '<div><label>Эмодзи</label><input type="text" value="' + esc(p.emoji) + '" data-spe="' + i + '" maxlength="4"></div>' +
-      '<div><label>Название (шаг ' + (i+1) + ')</label><input type="text" value="' + esc(p.name) + '" data-spn="' + i + '"></div>' +
-      '<div><label>Ссылка на картинку</label><input type="text" placeholder="https://..." value="' + esc(p.img) + '" data-spi="' + i + '"></div>' +
-      '<span></span>';
-    sp.appendChild(d);
-  });
-  sp.oninput = e => {
-    const i = e.target.dataset.spn, ie = e.target.dataset.spe, ii = e.target.dataset.spi;
-    if(i !== undefined) a.stepPrizes[+i].name = e.target.value;
-    if(ie !== undefined) a.stepPrizes[+ie].emoji = e.target.value;
-    if(ii !== undefined) a.stepPrizes[+ii].img = e.target.value.trim();
-    save();
-  };
-
-  // Призы БП
-  document.getElementById('bp-step-input').value = a.bpStep;
-  const ab = document.getElementById('adm-bp-prizes');
-  ab.innerHTML = '';
-  a.bpPrizes.forEach((p, i) => {
-    const d = document.createElement('div');
-    d.className = 'edit-row';
-    d.innerHTML =
-      '<div><label>Эмодзи</label><input type="text" value="' + esc(p.emoji) + '" data-bpe="' + i + '" maxlength="4"></div>' +
-      '<div><label>Название приза ' + (i+1) + ' (на ' + ((i+1)*Math.max(1,a.bpStep)) + ' XP)</label><input type="text" value="' + esc(p.name) + '" data-bpn="' + i + '"></div>' +
-      '<div><label>Ссылка на картинку</label><input type="text" placeholder="https://..." value="' + esc(p.img) + '" data-bpi="' + i + '"></div>' +
-      '<button class="del" data-bdel="' + i + '" title="Удалить">🗑</button>';
-    ab.appendChild(d);
-  });
-  if(!a.bpPrizes.length) ab.innerHTML = '<div class="empty">Добавь призы БП</div>';
-  ab.oninput = e => {
-    const n = e.target.dataset.bpn, ie = e.target.dataset.bpe, ii = e.target.dataset.bpi;
-    if(n !== undefined) a.bpPrizes[+n].name = e.target.value;
-    if(ie !== undefined) a.bpPrizes[+ie].emoji = e.target.value;
-    if(ii !== undefined) a.bpPrizes[+ii].img = e.target.value.trim();
-    save();
-  };
-  ab.onclick = e => {
-    const del = e.target.closest('[data-bdel]');
-    if(del){ a.bpPrizes.splice(+del.dataset.bdel, 1); save(); renderAll(); }
-  };
-
-  // Настройки
-  document.getElementById('set-step-xp').value = a.stepXp;
-  document.getElementById('set-final-xp').value = a.finalBonus;
-  document.getElementById('set-chat').value = a.ownerChatId;
-  document.getElementById('set-token').value = a.botToken;
-  document.getElementById('set-pin').value = '';
-}
-
-function resolveReq(id, accept){
-  const r = st.pending.find(x => x.id===id);
-  if(!r || r.status!=='pending') return;
-  r.status = accept ? 'accepted' : 'rejected';
-  if(accept){
-    st.xp += r.xp;
-    st.dayTasks[r.taskText] = 'done';
-    // пометить задание принятым по id задачи (ищем по тексту на случай новой сессии)
-    const t = st.admin.tasks.find(t => t.text === r.taskText);
-    if(t) st.dayTasks[t.id] = 'done';
-    log('✅ ' + r.nick + ': «' + r.taskText + '» принято (+' + r.xp + ' XP)');
-    toast('Принято: +' + r.xp + ' XP → ' + r.nick);
-  } else {
-    // вернуть задание админу
-    const t = st.admin.tasks.find(t => t.text === r.taskText);
-    if(t) st.dayTasks[t.id] = 'rejected';
-    log('❌ Заявка ' + r.nick + ' «' + r.taskText + '» отклонена');
-    toast('Заявка отклонена');
-  }
-  save(); renderAll();
-}
-
-function claimStep(){
-  const a = st.admin, cur = st.stepDone + 1;
-  let gain = a.stepXp + (cur===7 ? a.finalBonus : 0);
-  st.xp += gain;
-  st.stepDone = Math.min(7, cur);
-  st.dayTasks = {};
-  log('🎉 Шаг ' + cur + ' закрыт (+' + gain + ' XP)');
-  save(); renderAll();
-  toast(cur===7 ? 'Сезон пройден! +' + gain + ' XP 🏆' : 'Шаг ' + cur + ' закрыт! +' + gain + ' XP');
-}
-
-/* ---------- Вкладки ---------- */
-const TABS = [
-  {id:'cal', name:'Календарь', ico:'🗓'},
-  {id:'bp', name:'БП', ico:'⚡'},
-  {id:'prizes', name:'Призы', ico:'🎁'},
-  {id:'season', name:'Сезон', ico:'🌱'},
-  {id:'history', name:'История', ico:'🕘'},
-  {id:'admin', name:'Управление', ico:'⚙', badge:1}
+'use strict';
+/* ============================================================
+   НАСТРОЙКИ — РЕДАКТИРУЙ ЭТОТ БЛОК ЧЕРЕЗ GITHUB (кнопка "Карандаш")
+   ============================================================ */
+const CONFIG = {
+  ADMIN_USERNAME: "Fenix666",          // Твой юз в Telegram (главный админ)
+  ADMIN_NAME: "FENIX BLEIZ",          // как подписывать тебя в приложении
+  BOT_USERNAME: "CalendarFenix666Bot" // юз твоего бота
+};
+/* СПИСОК УЧАСТНИКОВ — вносишь сам.
+   tg: юз в Telegram без @ (или цифровой id), name: игровой ник. */
+const PARTICIPANTS = [
+  { tg: "Fenix666", name: "Fenix Bleiz" }
 ];
-function renderTabs(){
-  const nav = document.getElementById('tabs');
-  nav.innerHTML = '';
-  TABS.forEach(t => {
-    const b = document.createElement('button');
-    b.className = 'tab-btn' + (t.id === curTab ? ' active' : '');
-    b.innerHTML = '<span>' + t.ico + '</span><span>' + t.name + '</span>' +
-      (t.badge && st.unlocked ? '' : '');
-    const cnt = st.pending.filter(r => r.status==='pending').length;
-    if(t.id==='admin' && st.unlocked && cnt) b.innerHTML += '<span class="badge">' + cnt + '</span>';
-    b.onclick = () => { curTab = t.id; renderAll(); };
-    nav.appendChild(b);
+/* СЕЗОНЫ, ЗАДАНИЯ И ПРИЗЫ — редактируй прямо здесь.
+   name — название сезона, prize — приз за сезон,
+   tasks: t — задание, d — описание, r — награда. */
+const SEASONS = [
+  {
+    name: "Сезон 1",
+    prize: "Приз за сезон — впиши сюда",
+    tasks: [
+      { t: "Задание 1", d: "Опиши здесь задание", r: "Награда: впиши" },
+      { t: "Задание 2", d: "Опиши здесь задание", r: "Награда: впиши" }
+    ]
+  }
+];
+/* ============ ДАЛЬШЕ КОД ПРИЛОЖЕНИЯ — НЕ МЕНЯЙ ============ */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+const app = document.getElementById('app');
+const navEl = document.getElementById('nav');
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
-let curTab = 'cal';
-function showTab(){
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  const p = document.getElementById('tab-' + curTab);
-  if(p) p.classList.add('active');
+function qs(){
+  try { return new URLSearchParams(location.search); } catch(e){ return new URLSearchParams(''); }
 }
-
-/* ---------- Световой бокс ---------- */
-function openLightbox(src){
-  const lb = document.getElementById('lightbox');
-  document.getElementById('lightbox-img').src = src;
-  lb.style.display = 'flex';
+/* Кто открыл приложение */
+function detect(){
+  const p = qs();
+  const demo = p.get('demo');
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+  if (demo === 'admin'){
+    return { mode:'admin', name:'Демо-админ', uname:'demo_admin', id:0 };
+  }
+  if (demo === 'user'){
+    return { mode:'user', name:'Демо-участник', uname:'demo_user', id:0 };
+  }
+  if (!u || !u.id){
+    return { mode:'guest', name:null, uname:null, id:null };
+  }
+  const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Участник';
+  const uname = u.username ? ('@'+u.username) : ('id'+u.id);
+  const low = (u.username || '').toLowerCase();
+  const uid = String(u.id);
+  if (low && low === CONFIG.ADMIN_USERNAME.toLowerCase()){
+    return { mode:'admin', name:name, uname:uname, id:u.id };
+  }
+  const inList = PARTICIPANTS.some(function(x){
+    const t = String(x.tg).toLowerCase();
+    return (t && t === low) || (t && t === uid);
+  });
+  if (inList){
+    return { mode:'user', name:name, uname:uname, id:u.id };
+  }
+  return { mode:'guest', name:name, uname:uname, id:u.id };
 }
-document.getElementById('lightbox').onclick = () => { document.getElementById('lightbox').style.display = 'none'; };
-
-/* ---------- События ---------- */
-document.getElementById('pin-btn').onclick = () => {
-  const v = document.getElementById('pin-input').value.trim();
-  if(v === st.admin.pin){ st.unlocked = true; save(); renderAll(); toast('Добро пожаловать, главный!'); }
-  else { document.getElementById('pin-err').textContent = 'Неверный пароль'; }
-};
-document.getElementById('pin-input').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('pin-btn').click(); });
-document.getElementById('btn-lock').onclick = () => { st.unlocked = false; save(); renderAll(); toast('Панель заблокирована'); };
-document.getElementById('add-task').onclick = () => { st.admin.tasks.push({id: uid(), text:'Новое задание', xp:20}); save(); renderAll(); };
-document.getElementById('add-bp').onclick = () => { st.admin.bpPrizes.push({name:'Новый приз', emoji:'🎁', img:''}); save(); renderAll(); };
-document.getElementById('bp-step-input').oninput = e => { st.admin.bpStep = Math.max(50, +e.target.value || 500); save(); renderBP(); };
-document.getElementById('btn-save-set').onclick = () => {
-  const a = st.admin;
-  a.stepXp = Math.max(0, +document.getElementById('set-step-xp').value || 50);
-  a.finalBonus = Math.max(0, +document.getElementById('set-final-xp').value || 100);
-  const np = document.getElementById('set-pin').value.trim();
-  if(np) a.pin = np;
-  a.ownerChatId = document.getElementById('set-chat').value.trim();
-  a.botToken = document.getElementById('set-token').value.trim();
-  save(); renderAll();
-  toast('Настройки сохранены');
-};
-document.getElementById('btn-test-bot').onclick = async () => {
-  const a = st.admin;
-  if(!a.botToken || !a.ownerChatId){ toast('Сначала заполни токен и chat_id'); return; }
-  const res = await tgSend('✅ Проверка связи с Админ-Календарём Fenix Bleiz', null);
-  toast(res.ok ? 'Сообщение ушло в Telegram! Проверь чат' : 'Ошибка: ' + res.reason);
-};
-document.getElementById('btn-reset').onclick = () => {
-  if(!confirm('Начать новый сезон? Шаги и призы обнулятся.')) return;
-  st.stepDone = 0; st.dayTasks = {}; st.bpClaimed = [];
-  log('🌱 Начат новый сезон');
-  save(); renderAll(); toast('Новый сезон начался!');
-};
-document.getElementById('btn-send-bot').onclick = async () => {
-  const res = await tgSend('📊 Прогресс: ' + st.nick + ' · ' + st.xp + ' XP · уровень ' + lvl(st.xp) + ' · шаг ' + Math.min(st.stepDone+1,7) + '/7', null);
-  toast(res.ok ? 'Прогресс отправлен главному' : (res.reason==='Бот не подключён' ? 'Бот не подключён — см. «Управление»' : 'Ошибка: ' + res.reason));
-};
-
-/* ---------- Рендер всего ---------- */
-function renderAll(){
-  renderHeader(); renderCalendar(); renderBP(); renderPrizes(); renderHistory(); renderTabs(); showTab(); renderAdmin();
+const me = detect();
+let view = 'home';
+let curSeason = 0;
+function progKey(kind){
+  return 'ac_' + kind + '_' + (me.id === null ? 'guest' : me.id);
 }
-renderAll();
-</script>
-</body>
-</html>
+function getStore(kind){
+  try { return JSON.parse(localStorage.getItem(progKey(kind)) || '{}'); } catch(e){ return {}; }
+}
+function setStore(kind, obj){
+  try { localStorage.setItem(progKey(kind), JSON.stringify(obj)); } catch(e){}
+}
+function isSent(sid, tid){ return Boolean(getStore('sent')[sid+'-'+tid]); }
+function isDone(sid, tid){ return Boolean(getStore('done')[sid+'-'+tid]); }
+function totalTasks(){
+  return SEASONS.reduce(function(n, s){ return n + s.tasks.length; }, 0);
+}
+function doneCount(){
+  let n = 0;
+  SEASONS.forEach(function(s, si){
+    s.tasks.forEach(function(t, ti){ if (isDone(si, ti)) n++; });
+  });
+  return n;
+}
+function seasonDone(si){
+  return SEASONS[si].tasks.filter(function(t, ti){ return isDone(si, ti); }).length;
+}
+function openAdminMsg(text){
+  const url = 'https://t.me/' + CONFIG.ADMIN_USERNAME + '?text=' + encodeURIComponent(text);
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); }
+  else { window.open(url, '_blank'); }
+}
+function renderNav(){
+  if (me.mode === 'guest') { navEl.innerHTML = ''; return; }
+  const items = me.mode === 'admin'
+    ? [['home','Главная'],['admin','Админ-панель']]
+    : [['home','Главная'],['profile','Профиль']];
+  navEl.innerHTML = items.map(function(it){
+    return '<button class="navbtn' + (view===it[0]?' on':'') + '" data-nav="' + it[0] + '">' + esc(it[1]) + '</button>';
+  }).join('');
+  navEl.querySelectorAll('[data-nav]').forEach(function(b){
+    b.addEventListener('click', function(){
+      view = b.getAttribute('data-nav');
+      render();
+    });
+  });
+}
+function animCards(){
+  document.querySelectorAll('.card, .season, .task').forEach(function(el, i){
+    el.classList.add('reappear');
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('show'); }); });
+  });
+}
+function barHtml(){
+  const tot = totalTasks();
+  const dn = doneCount();
+  const pct = tot ? Math.round(100*dn/tot) : 0;
+  return '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+         '<div class="muted" style="margin-top:5px">Пройдено заданий: ' + dn + ' из ' + tot + '</div>';
+}
+/* ---------- Гость: регистрация ---------- */
+function renderGuest(){
+  app.innerHTML =
+    '<div class="card">' +
+      '<h2>Календарь для админов</h2>' +
+      '<p>Это закрытый календарь Fenix Bleiz Production. Доступ есть только у участников, которых внёс главный админ ' + esc(CONFIG.ADMIN_NAME) + '.</p>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h3>Заявка на участие</h3>' +
+      (me.uname
+        ? '<p>Ты открыл календарь как <b>' + esc(me.name) + '</b> (' + esc(me.uname) + '). Чтобы получить доступ, подай заявку — главный админ рассмотрит её и внесёт тебя в состав.</p>'
+        : '<p class="muted">Не удалось определить твой аккаунт Telegram. Открой календарь через кнопку бота <b>@' + esc(CONFIG.BOT_USERNAME) + '</b> — тогда заявка отправится от твоего имени.</p>') +
+      (me.uname
+        ? '<button class="btn" id="apply">Подать заявку</button>'
+        : '<a class="btn" href="https://t.me/' + esc(CONFIG.BOT_USERNAME) + '">Открыть бота</a>') +
+      '<p class="muted" style="margin-top:12px">После одобрения заявки главный админ добавит твой юз в состав участников — зайди в календарь ещё раз, и он откроется.</p>' +
+    '</div>';
+  const b = document.getElementById('apply');
+  if (b) b.addEventListener('click', function(){
+    openAdminMsg(
+      'Заявка на участие в админ-календаре\n' +
+      'От: ' + me.name + ' (' + me.uname + ', id ' + me.id + ')\n' +
+      'Прошу внести меня в состав участников.'
+    );
+  });
+}
+/* ---------- Главная участника ---------- */
+function renderHome(){
+  let h =
+    '<div class="card">' +
+      '<div class="row"><h2 style="margin:0">Привет, ' + esc(me.name) + '!</h2>' +
+      '<span class="chip grey">' + esc(me.uname) + '</span></div>' +
+      barHtml() +
+    '</div>';
+  h += '<div class="muted" style="margin:2px 0 10px">Сезоны и задания:</div>';
+  SEASONS.forEach(function(s, si){
+    h += '<button class="season" data-sid="' + si + '">' +
+      '<div class="row"><b>' + esc(s.name) + '</b>' +
+      '<span class="chip ' + (seasonDone(si) === s.tasks.length ? 'ok' : 'grey') + '">' +
+      seasonDone(si) + '/' + s.tasks.length + '</span></div>' +
+      '<div class="muted" style="margin-top:6px">Приз: ' + esc(s.prize) + '</div>' +
+    '</button>';
+  });
+  app.innerHTML = h;
+  app.querySelectorAll('[data-sid]').forEach(function(b){
+    b.addEventListener('click', function(){
+      curSeason = Number(b.getAttribute('data-sid'));
+      view = 'season';
+      render();
+    });
+  });
+}
+/* ---------- Сезон ---------- */
+function renderSeason(){
+  const s = SEASONS[curSeason];
+  let h = '<button class="btn ghost small" id="back">&larr; Все сезоны</button>' +
+    '<div class="card" style="margin-top:12px">' +
+    '<div class="row"><h2 style="margin:0">' + esc(s.name) + '</h2>' +
+    '<span class="chip ' + (seasonDone(curSeason) === s.tasks.length ? 'ok' : 'grey') + '">' +
+    seasonDone(curSeason) + '/' + s.tasks.length + '</span></div>' +
+    '<div class="muted" style="margin-top:6px">Приз за сезон: ' + esc(s.prize) + '</div>' +
+    '</div>';
+  s.tasks.forEach(function(t, ti){
+    const done = isDone(curSeason, ti);
+    const sent = isSent(curSeason, ti);
+    let chip = '<span class="chip grey">Не сдано</span>';
+    if (done) chip = '<span class="chip ok">Зачтено</span>';
+    else if (sent) chip = '<span class="chip warn">Ожидает проверки</span>';
+    h += '<div class="task">' +
+      '<div class="tasktop" data-toggle="' + ti + '"><b>' + esc(t.t) + '</b>' + chip + '</div>' +
+      '<div class="body" id="body' + ti + '" hidden>' +
+        '<div class="muted">' + esc(t.d) + '</div>' +
+        '<div class="reward">' + esc(t.r) + '</div>' +
+        (done
+          ? '<div class="muted" style="margin-top:10px">Задание зачтено. Так держать!</div>'
+          :
+          '<textarea id="sol' + ti + '" placeholder="Напиши здесь своё решение (скриншот можешь прикрепить в чат после отправки)"></textarea>' +
+          '<div class="row" style="margin-top:10px">' +
+            '<button class="btn" data-send="' + ti + '">Сдать решение</button>' +
+            (sent ? '<button class="btn ghost small" data-done="' + ti + '">Зачтено &#10003;</button>' : '') +
+          '</div>' +
+          (sent ? '<div class="muted" style="margin-top:8px">Решение уже ушло админу в личку. После его подтверждения нажми «Зачтено».</div>' : '')) +
+      '</div>' +
+    '</div>';
+  });
+  app.innerHTML = h;
+  document.getElementById('back').addEventListener('click', function(){ view = 'home'; render(); });
+  app.querySelectorAll('[data-toggle]').forEach(function(el){
+    el.addEventListener('click', function(){
+      const body = document.getElementById('body' + el.getAttribute('data-toggle'));
+      body.hidden = !body.hidden;
+    });
+  });
+  app.querySelectorAll('[data-send]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const ti = Number(b.getAttribute('data-send'));
+      const t = SEASONS[curSeason].tasks[ti];
+      const sol = (document.getElementById('sol' + ti) || {}).value || '';
+      openAdminMsg(
+        'Решение по админ-календарю\n' +
+        'От: ' + me.name + ' (' + me.uname + ', id ' + me.id + ')\n' +
+        'Сезон: ' + SEASONS[curSeason].name + '\n' +
+        'Задание: ' + t.t + '\n' +
+        'Решение:\n' + sol
+      );
+      const sentStore = getStore('sent');
+      sentStore[curSeason + '-' + ti] = true;
+      setStore('sent', sentStore);
+      render();
+    });
+  });
+  app.querySelectorAll('[data-done]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const ti = Number(b.getAttribute('data-done'));
+      const doneStore = getStore('done');
+      doneStore[curSeason + '-' + ti] = true;
+      setStore('done', doneStore);
+      render();
+    });
+  });
+}
+/* ---------- Профиль участника ---------- */
+function renderProfile(){
+  app.innerHTML =
+    '<div class="card">' +
+      '<h2>Мой профиль</h2>' +
+      '<div class="pill"><b>Имя</b><span>' + esc(me.name) + '</span></div>' +
+      '<div class="pill"><b>Telegram</b><span>' + esc(me.uname) + '</span></div>' +
+      '<div class="pill"><b>Роль</b><span>Участник</span></div>' +
+      '<h3>Прогресс</h3>' + barHtml() +
+    '</div>' +
+    '<div class="card">' +
+      '<h3>Как сдаются задания</h3>' +
+      '<ul class="clean">' +
+        '<li>Открываешь сезон &rarr; задание &rarr; пишешь решение &rarr; «Сдать решение».</li>' +
+        '<li>Решение придёт главному админу ' + esc(CONFIG.ADMIN_NAME) + ' в личку именно от твоего аккаунта Telegram.</li>' +
+        '<li>После его подтверждения жмёшь «Зачтено &#10003;» — задание уходит в прогресс.</li>' +
+      '</ul>' +
+    '</div>';
+}
+/* ---------- Админ-панель ---------- */
+function renderAdmin(){
+  let h =
+    '<div class="card">' +
+      '<h2>Админ-панель ' + esc(CONFIG.ADMIN_NAME) + '</h2>' +
+      '<p>Ты главный админ: можешь менять сезоны, задания, призы и состав участников. Решать задания и проходить БП календарь тебе не даёт — ты принимаешь решения участников.</p>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h3>Состав участников (' + PARTICIPANTS.length + ')</h3>';
+  PARTICIPANTS.forEach(function(x){
+    h += '<div class="pill"><b>' + esc(x.name) + '</b><span>' + esc(String(x.tg).indexOf('@') === 0 ? x.tg : '@' + x.tg) + '</span></div>';
+  });
+  h += '<p class="muted" style="margin-top:10px">Новые участники подают заявку — она придёт тебе в личку с их юзом. Одобрил — добавь его в блок PARTICIPANTS в коде (см. ниже), и он получит доступ.</p>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h3>Сезоны (' + SEASONS.length + ')</h3>';
+  SEASONS.forEach(function(s){
+    h += '<div class="pill"><b>' + esc(s.name) + '</b><span>' + s.tasks.length + ' зад. · ' + esc(s.prize) + '</span></div>';
+  });
+  h += '</div>' +
+    '<div class="card">' +
+      '<h3>Как менять календарь</h3>' +
+      '<ul class="clean">' +
+        '<li>Открой репозиторий <b>Admin-Calendar</b> &rarr; файл <code class="k">index.html</code> &rarr; кнопка «&#8942;» &rarr; «Отредактируйте файл».</li>' +
+        '<li>В самом верху кода есть блок <code class="k">НАСТРОЙКИ</code>: там список участников <code class="k">PARTICIPANTS</code>, сезоны <code class="k">SEASONS</code>, задания, призы.</li>' +
+        '<li>Изменил &rarr; «Commit changes» &rarr; через минуту у всех участников новая версия.</li>' +
+      '</ul>' +
+      '<div class="row" style="margin-top:10px">' +
+        '<button class="btn ghost small" id="edit">Открыть код на GitHub</button>' +
+        '<button class="btn ghost small" id="reset">Сбросить мою демо-версию</button>' +
+      '</div>' +
+    '</div>';
+  app.innerHTML = h;
+  document.getElementById('edit').addEventListener('click', function(){
+    const url = 'https://github.com/cenetik901-dotcom/Admin-Calendar/edit/main/index.html';
+    if (tg && tg.openLink) { try { tg.openLink(url); } catch(e){ window.open(url, '_blank'); } }
+    else { window.open(url, '_blank'); }
+  });
+  const r = document.getElementById('reset');
+  if (r) r.addEventListener('click', function(){
+    try { localStorage.removeItem(progKey('done')); localStorage.removeItem(progKey('sent')); } catch(e){}
+    render();
+  });
+}
+/* ---------- Маршрутизация ---------- */
+function render(){
+  renderNav();
+  if (me.mode === 'guest') { renderGuest(); return; }
+  if (me.mode === 'admin') {
+    if (view === 'profile') { view = 'admin'; }
+    if (view === 'admin') { renderAdmin(); } else { renderHome(); }
+    return;
+  }
+  if (view === 'season') { renderSeason(); }
+  else if (view === 'profile') { renderProfile(); }
+  else { renderHome(); }
+}
+animCards();
+render();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){
+  es.forEach(fu
